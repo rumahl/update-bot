@@ -67,6 +67,11 @@ package becomes automatic by adding its source and image mapping here. The
 workflow signs the service manifest and publishes it like any app; no separate
 service release process is needed.
 
+The service package version is also the provider version. A consumer app can
+declare `minVersion` or `fixedVersion` in its runtime service; the OS keeps
+service majors side by side and selects a compatible provider. See the app
+package docs for the manifest fields.
+
 ### Release history
 
 The workflow runs the updater with `--history`. It publishes every stable
