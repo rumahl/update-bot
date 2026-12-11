@@ -206,11 +206,26 @@ client_payload: {
 }
 ```
 
-The workflow publishes the app normally, then records the advisory on the
-release. It only marks a release when this run actually wrote a new release or
-listing change; a security signal for an app that is already current changes
-nothing. The feed itself and its credentials stay on the update host and are not
-part of this repository.
+The feed is a local JSON file, by default
+`/var/lib/rumahl/security-advisories.json`, keyed by app id:
+
+```json
+{
+  "com.example.app": {
+    "advisory": "CVE-2026-1234",
+    "severity": "high",
+    "summary": "Fixes an authentication bypass"
+  }
+}
+```
+
+The update host writes the file; set `RUMAHL_SECURITY_FEED` to use another
+path. The bot attaches the entry to the next release it publishes for that app.
+The workflow records the advisory on that release and the store labels it as a
+security patch. A finding alone does not relabel an already published version:
+the label belongs to a release that was actually published with the advisory.
+The feed itself and its credentials stay on the update host and are not part of
+this repository.
 
 ## Alternative: direct publish mode
 
