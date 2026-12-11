@@ -123,6 +123,24 @@ Adjust `User=`, `Group=` and `WorkingDirectory=` in the service if your checkout
 or account uses different values. The service runs `git pull --ff-only` before
 the check; remove that line if the checkout is read-only.
 
+### Migrating from the old app-repository deployment
+
+If the host still has the old deployment units from the apps repository, run
+`bootstrap.sh` from this repository. It fetches and resets the
+apps checkout to `origin/main`, copies an existing dispatch environment from
+`/etc/rumahl/apps-dispatch.env`, disables the old `rumahl-apps-*` timers and
+installs the `rumahl-update-bot-*` timer.
+
+```sh
+git clone https://github.com/rumahl/update-bot.git /srv/rumahl/update-bot
+cd /srv/rumahl/update-bot
+sudo bash bootstrap.sh
+```
+
+A rewritten catalog history cannot be fast-forwarded. The reset in the service
+and bootstrap is deliberate: it keeps the bot checkout on the published catalog
+and discards only bot-generated local changes.
+
 ### Check and trigger manually
 
 ```sh
