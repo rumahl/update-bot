@@ -27,14 +27,40 @@ minute of the push; without it the raw CDN can add five minutes.
 the image tag. The default configuration covers Home Assistant, Immich,
 AdGuard Home, Nextcloud, Nginx Proxy Manager, Hermes Agent, Ollama, Open WebUI,
 Paperless-ngx, Tailscale, Mealie, Actual Budget, FreshRSS, linkding and
-Jellyfin.
+Jellyfin. It also covers the standalone services PostgreSQL and Valkey.
 
 Pi-hole is deliberately disabled: its app version (`6.6.0`) and Docker image tag
 (`2026.11.0`) use different release trains. Update that listing manually.
 
-`allowMajor: false` keeps major upgrades out of the automatic path for apps
-where a new major version can require a manual migration. The script logs the
-skipped upgrade instead of publishing it.
+`allowMajor: false` keeps the current major line. Patches and minor releases in
+that line continue automatically; a new major is logged as needing review and
+is not published. The same applies to service packages such as PostgreSQL and
+Valkey.
+
+### Services
+
+Standalone service packages use the same `upstream.json` entry as an app. The
+image mapping key is the service id from the manifest (`postgres`, `cache`),
+not the package id:
+
+```json
+"service.postgresql": {
+  "source": {
+    "type": "docker-tag",
+    "repository": "docker.io/library/postgres",
+    "tagPattern": "^\\d+\\.\\d+$",
+    "versionSuffix": ".0"
+  },
+  "images": {
+    "postgres": {"repository": "docker.io/library/postgres", "tag": "{major}.{minor}"}
+  },
+  "allowMajor": false
+}
+```
+
+A new service package becomes automatic by adding its source and image mapping
+here. The workflow signs the service manifest and publishes it like any app; no
+separate service release process is needed.
 
 ### Release history
 
