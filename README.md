@@ -36,6 +36,30 @@ Pi-hole is deliberately disabled: its app version (`6.6.0`) and Docker image tag
 where a new major version can require a manual migration. The script logs the
 skipped upgrade instead of publishing it.
 
+### Release history
+
+The workflow runs the updater with `--history`. It publishes every stable
+upstream release since `historySince` (default `2026-08-01`) that has no signed
+package yet, so the store's version history has no gaps. Releases whose image
+tag no longer exists are skipped with a warning; the newest release still fails
+loudly.
+
+Seed or repair the history once with:
+
+```sh
+cd /srv/rumahl/apps
+sudo -u rumahl env $(grep -v '^#' /etc/rumahl/update-bot-dispatch.env | xargs) \
+  node scripts/auto-update.mjs --backfill
+```
+
+`--backfill` dispatches every app that is missing a release. It does not
+download images or sign anything itself.
+
+Apps can keep several maintained lines and channels at the same time. The
+catalog derives them from `releaseMeta` and `lineInfo` in each listing; rumahl
+OS follows the installed line for automatic updates and treats a move to
+another line as a major upgrade. See the catalog docs for the exact fields.
+
 ## Compatibility gate
 
 An upstream release is not published just because the image tag resolves. Before
@@ -172,6 +196,21 @@ client_payload: { app, version }
 
 The workflow ignores caller-supplied image data. It reads `upstream.json` from
 the trusted `main` branch and resolves the release and digest itself.
+
+An optional vulnerability feed on the update host may add a security payload:
+
+```text
+client_payload: {
+  app,
+  security: { advisory, severity, summary }
+}
+```
+
+The workflow publishes the app normally, then records the advisory on the
+release. It only marks a release when this run actually wrote a new release or
+listing change; a security signal for an app that is already current changes
+nothing. The feed itself and its credentials stay on the update host and are not
+part of this repository.
 
 ## Alternative: direct publish mode
 
