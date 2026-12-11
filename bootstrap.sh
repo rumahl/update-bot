@@ -14,6 +14,7 @@ ACCOUNT="${RUMAHL_USER:-rumahl}"
 TOKEN="${RUMAHL_DISPATCH_TOKEN:-}"
 BOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE=/etc/rumahl/update-bot-dispatch.env
+OLD_ENV_FILE=/etc/rumahl/apps-dispatch.env
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Run as root (sudo)." >&2
@@ -36,11 +37,18 @@ fi
 if [ ! -d "$DIR/.git" ]; then
   mkdir -p "$(dirname "$DIR")"
   git clone "$REPO" "$DIR"
+else
+  # The catalog repository can be rewritten. Reset the bot checkout instead of
+  # requiring a fast-forward, and discard only bot-generated local changes.
+  git -C "$DIR" fetch --prune origin main
+  git -C "$DIR" reset --hard origin/main
 fi
-git -C "$DIR" pull --ff-only
 chown -R "$ACCOUNT:$ACCOUNT" "$DIR"
 
 install -d -m 0700 /etc/rumahl
+if [ ! -f "$ENV_FILE" ] && [ -f "$OLD_ENV_FILE" ]; then
+  install -m 0600 "$OLD_ENV_FILE" "$ENV_FILE"
+fi
 if [ ! -f "$ENV_FILE" ]; then
   if [ -z "$TOKEN" ]; then
     read -rsp "GitHub token (Contents: write on rumahl/apps): " TOKEN
@@ -59,6 +67,11 @@ RUMAHL_REQUIRED_PLATFORMS=linux/amd64,linux/arm64
 EOF
   chmod 0600 "$ENV_FILE"
 fi
+
+# Remove timers from the previous deployment, if present.
+for old in rumahl-apps-dispatch.timer rumahl-apps-update.timer; do
+  systemctl disable --now "$old" 2>/dev/null || true
+done
 
 install -m 0644 "$BOT_DIR/rumahl-update-bot-dispatch.service" /etc/systemd/system/
 install -m 0644 "$BOT_DIR/rumahl-update-bot-dispatch.timer" /etc/systemd/system/

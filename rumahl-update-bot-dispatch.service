@@ -10,9 +10,11 @@ User=rumahl
 Group=rumahl
 WorkingDirectory=/srv/rumahl/apps
 EnvironmentFile=/etc/rumahl/update-bot-dispatch.env
-# Keep upstream.json and the updater current. Remove this line if the
-# checkout is read-only and update it separately.
-ExecStartPre=/usr/bin/git -C /srv/rumahl/apps pull --ff-only
+# Keep the apps checkout current. The catalog history can be rewritten, so
+# reset to origin/main instead of requiring a fast-forward. Remove these lines
+# if the checkout is read-only and update it separately.
+ExecStartPre=/usr/bin/git -C /srv/rumahl/apps fetch --prune origin main
+ExecStartPre=/usr/bin/git -C /srv/rumahl/apps reset --hard origin/main
 ExecStart=/usr/bin/node /srv/rumahl/apps/scripts/auto-update.mjs --dispatch
 TimeoutStartSec=15min
 UMask=0077
