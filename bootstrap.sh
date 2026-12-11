@@ -40,8 +40,8 @@ if [ ! -d "$DIR/.git" ]; then
 else
   # The catalog repository can be rewritten. Reset the bot checkout instead of
   # requiring a fast-forward, and discard only bot-generated local changes.
-  git -C "$DIR" fetch --prune origin main
-  git -C "$DIR" reset --hard origin/main
+  runuser -u "$ACCOUNT" -- git -C "$DIR" fetch --prune origin main
+  runuser -u "$ACCOUNT" -- git -C "$DIR" reset --hard origin/main
 fi
 chown -R "$ACCOUNT:$ACCOUNT" "$DIR"
 
