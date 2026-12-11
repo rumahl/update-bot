@@ -54,13 +54,18 @@ not the package id:
   "images": {
     "postgres": {"repository": "docker.io/library/postgres", "tag": "{major}.{minor}"}
   },
-  "allowMajor": false
+  "allowMajor": false,
+  "lines": ["17", "18", "19"]
 }
 ```
 
-A new service package becomes automatic by adding its source and image mapping
-here. The workflow signs the service manifest and publishes it like any app; no
-separate service release process is needed.
+`lines` lists the majors that stay available side by side. The updater
+publishes the newest release of every line and the history inside those lines;
+the recommended version stays on the current major. A new line is added by
+extending `lines` and declaring it in `lineInfo` in the listing. A new service
+package becomes automatic by adding its source and image mapping here. The
+workflow signs the service manifest and publishes it like any app; no separate
+service release process is needed.
 
 ### Release history
 
